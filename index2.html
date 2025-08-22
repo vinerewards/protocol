@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PBP? 3D Interactive</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: linear-gradient(135deg, #0f0f0f 0%, #1c1c1c 100%);
+      color: #fff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+    }
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+    }
+    .overlay {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      text-align: center;
+    }
+    .card {
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid #4ade80;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 0 30px rgba(0,255,100,0.3);
+      backdrop-filter: blur(8px);
+      margin-bottom: 20px;
+    }
+    .btn {
+      padding: 12px 24px;
+      font-size: 16px;
+      background-color: #16a34a;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+      color: #fff;
+    }
+    .btn:hover {
+      background-color: #15803d;
+    }
+    .blast.green {
+      color: #4ade80;
+      animation: pulse 1s infinite;
+    }
+    .blast.red {
+      color: #f87171;
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 20px;
+    }
+    .stat-item {
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 1.5em;
+      font-weight: bold;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg"></canvas>
+  <div class="overlay">
+    <h1 style="font-size: 48px; margin-bottom: 20px;">$PBP</h1>
+    <div class="card">
+      <p class="countdown">Next Check In: <span id="countdown">300</span>s</p>
+      <p>Current Price: <span class="green" id="priceNow">1.0000</span></p>
+      <p>Previous Price: <span class="yellow" id="priceThen">1.0000</span></p>
+      <p>Treasury: <span class="blue" id="treasury">10000.00</span></p>
+      <div class="blast red" id="blastMessage">No Blast</div>
+      <div class="stats">
+        <div class="stat-item">
+          <div>Price</div>
+          <div class="stat-value" id="current-price">-</div>
+        </div>
+        <div class="stat-item">
+          <div>Market Cap</div>
+          <div class="stat-value" id="market-cap">-</div>
+        </div>
+        <div class="stat-item">
+          <div>Holders</div>
+          <div class="stat-value" id="holder-count">-</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn" onclick="checkPrice()">Force Price Check</button>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    let priceNow = 1.0;
+    let priceThen = 1.0;
+    let countdown = 300;
+    let treasury = 10000;
+    const countdownEl = document.getElementById('countdown');
+    const priceNowEl = document.getElementById('priceNow');
+    const priceThenEl = document.getElementById('priceThen');
+    const treasuryEl = document.getElementById('treasury');
+    const blastMessageEl = document.getElementById('blastMessage');
+
+    setInterval(() => {
+      countdown--;
+      if (countdown <= 0) {
+        checkPrice();
+        countdown = 300;
+      }
+      countdownEl.textContent = countdown;
+    }, 1000);
+
+    setInterval(() => {
+      const randomChange = (Math.random() * 0.1 - 0.05).toFixed(4);
+      priceNow = parseFloat((priceNow + parseFloat(randomChange)).toFixed(4));
+      priceNowEl.textContent = priceNow.toFixed(4);
+    }, 15000);
+
+    function checkPrice() {
+      if (priceNow > priceThen) {
+        const spend = treasury * 0.1;
+        treasury -= spend;
+        blastMessageEl.textContent = 'BLAST TRIGGERED!';
+        blastMessageEl.className = 'blast green';
+      } else {
+        blastMessageEl.textContent = 'No Blast';
+        blastMessageEl.className = 'blast red';
+      }
+      priceThen = priceNow;
+      priceThenEl.textContent = priceThen.toFixed(4);
+      treasuryEl.textContent = treasury.toFixed(2);
+    }
+
+    // 3D Background with mouse-following arrow
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("bg"), alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const arrowGeometry = new THREE.ConeGeometry(1, 3, 32);
+    const arrowMaterial = new THREE.MeshStandardMaterial({ color: 0x4ade80 });
+    const arrow = new THREE.Mesh(arrowGeometry, arrowMaterial);
+    scene.add(arrow);
+
+    const light = new THREE.PointLight(0xffffff, 1);
+    light.position.set(5, 5, 10);
+    scene.add(light);
+
+    camera.position.z = 10;
+
+    let mouse = { x: 0, y: 0 };
+    document.addEventListener('mousemove', (event) => {
+      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      arrow.position.x = mouse.x * 5;
+      arrow.position.y = mouse.y * 3;
+      arrow.rotation.y += 0.02;
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // Live Token Stats
+    const tokenAddress = "TBA"; // Replace with real token address
+    const dexScreenerApi = `https://api.dexscreener.com/latest/dex/tokens/${tokenAddress}`;
+    const heliusApi = "https://mainnet.helius-rpc.com/?api-key=demo";
+
+    async function fetchMarketData() {
+      try {
+        const response = await fetch(dexScreenerApi);
+        if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+        const data = await response.json();
+        if (data.pairs && data.pairs.length > 0) {
+          let marketCap = data.pairs[0].fdv || "Unavailable";
+          let price = data.pairs[0].priceUsd || "Unavailable";
+          document.getElementById("market-cap").innerHTML = `$${marketCap.toLocaleString()}`;
+          document.getElementById("current-price").innerHTML = `$${parseFloat(price).toFixed(6)}`;
+        } else {
+          document.getElementById("market-cap").innerHTML = "Not Found";
+          document.getElementById("current-price").innerHTML = "Not Found";
+        }
+      } catch (error) {
+        console.error("Error fetching market data:", error);
+        document.getElementById("market-cap").innerHTML = "Error";
+        document.getElementById("current-price").innerHTML = "Error";
+      }
+    }
+
+    async function fetchHolderCount() {
+      try {
+        const response = await fetch(heliusApi, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: "helius-test",
+            method: "getTokenAccounts",
+            params: { limit: 1000, mint: tokenAddress }
+          })
+        });
+        const data = await response.json();
+        if (data.result && data.result.token_accounts) {
+          let uniqueHolders = new Set(data.result.token_accounts.map(account => account.owner));
+          document.getElementById("holder-count").innerHTML = uniqueHolders.size.toLocaleString();
+        } else {
+          document.getElementById("holder-count").innerHTML = "Unavailable";
+        }
+      } catch (error) {
+        console.error("Error fetching holder count:", error);
+        document.getElementById("holder-count").innerHTML = "Error";
+      }
+    }
+
+    function updateTokenStats() {
+      fetchMarketData();
+      fetchHolderCount();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      updateTokenStats();
+      setInterval(updateTokenStats, 20000);
+    });
+  </script>
+</body>
+</html>

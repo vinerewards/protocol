@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>$PBP</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @font-face {
+  font-family: 'PixeloidMono';
+  src: url('PixeloidSans-Bold.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+
+    
+
+#brand-title {
+  position: absolute;
+  top: 75px; /* adjust if needed */
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'PixeloidMono', monospace;
+  font-size: 28px;
+  font-weight: normal;
+  color: black;
+  text-align: center;
+  z-index: 15;
+}
+
+
+#social-buttons {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  gap: 20px;
+}
+
+#how-it-works {
+  width: 100%;
+  padding: 100px 20px;
+  text-align: center;
+  background: white;
+  font-family: 'PixeloidMono', sans-serif;
+  color: #000;
+  z-index: 5;
+  position: relative;
+}
+
+#how-it-works h2 {
+  font-size: 36px;
+  margin-bottom: 30px;
+}
+
+#how-it-works p {
+  font-size: 20px;
+  max-width: 800px;
+  margin: 0 auto;
+  line-height: 1.8;
+}
+
+
+
+.social-icon {
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.social-icon:hover {
+  transform: scale(1.1);
+}
+
+    html, body {
+  margin: 0;
+  padding: 0;
+  background: white;
+  overflow-x: hidden;
+  overflow-y: auto;
+  height: auto;
+}
+
+
+    #wrapper {
+      position: relative;
+      width: 100vw;
+      height: 75vh;
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .label {
+      position: absolute;
+      z-index: 10;
+      color: black;
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      font-weight: bold;
+      pointer-events: none;
+      text-align: center;
+      white-space: nowrap;
+      transition: transform 0.1s linear;
+    }
+
+    #text-green {
+      font-size: 32px;
+    }
+
+    #text-red {
+      font-size: 28px;
+    }
+  </style>
+</head>
+<body>
+    <!-- Social Buttons -->
+<div id="social-buttons">
+  <a href="https://x.com/pushbackrewards" target="_blank">
+    <img src="/X_icon.svg.png" alt="X" class="social-icon">
+  </a>
+  <a href="https://t.me/pushbackprotocol" target="_blank">
+    <img src="/Telegram_logo.svg (3).webp" alt="Telegram" class="social-icon">
+  </a>
+</div>
+
+<div id="brand-title">PushBack Protocol</div>
+
+
+  <div id="wrapper">
+    <canvas id="arrowChart"></canvas>
+
+    <!-- Text that follows the arrows -->
+    <div class="label" id="text-green">UP?<br>GOOD BOiiii</div>
+    <div class="label" id="text-red">DOWN?<br>no BUYBACK<br>hAhAhAHah</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('arrowChart');
+    const labelGreen = document.getElementById('text-green');
+    const labelRed = document.getElementById('text-red');
+
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = canvas.clientWidth;
+      canvas.height = canvas.clientHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const maxPoints = 100;
+    let x = 0;
+    let greenY = 0;
+    let redY = 0;
+    let greenData = [];
+    let redData = [];
+
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: 'Green',
+            data: greenData,
+            borderColor: '#00ff00',
+            borderWidth: 8,
+            pointRadius: 0,
+            tension: 0.4,
+          },
+          {
+            label: 'Red',
+            data: redData,
+            borderColor: '#ff0000',
+            borderWidth: 8,
+            pointRadius: 0,
+            tension: 0.4,
+          }
+        ]
+      },
+      options: {
+        animation: false,
+        maintainAspectRatio: false,
+        responsive: true,
+        scales: {
+          x: { display: false },
+          y: {
+            display: false,
+            min: -10,
+            max: 10
+          }
+        },
+        plugins: {
+          legend: { display: false }
+        }
+      },
+      plugins: [{
+        id: 'drawArrowsAndText',
+        afterDatasetDraw(chart) {
+          const ctx = chart.ctx;
+          const metaGreen = chart.getDatasetMeta(0).data;
+          const metaRed = chart.getDatasetMeta(1).data;
+
+          function drawArrow(x, y, angle, color) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-20, -10);
+            ctx.lineTo(-20, 10);
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.restore();
+          }
+
+          if (metaGreen.length >= 2) {
+            const last = metaGreen[metaGreen.length - 1];
+            const prev = metaGreen[metaGreen.length - 2];
+            const dx = last.x - prev.x;
+            const dy = last.y - prev.y;
+            drawArrow(last.x, last.y, Math.atan2(dy, dx), "#00ff00");
+            labelGreen.style.transform = `translate(${last.x - 250}px, ${last.y - 60}px)`;
+          }
+
+          if (metaRed.length >= 2) {
+            const last = metaRed[metaRed.length - 1];
+            const prev = metaRed[metaRed.length - 2];
+            const dx = last.x - prev.x;
+            const dy = last.y - prev.y;
+            drawArrow(last.x, last.y, Math.atan2(dy, dx), "#ff0000");
+            labelRed.style.transform = `translate(${last.x - 220}px, ${last.y - 70}px)`;
+          }
+        }
+      }]
+    });
+
+    function randomStep() {
+      return (Math.random() > 0.5 ? 1 : -1) * (Math.random() * 1 + 0.3);
+    }
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    setInterval(() => {
+      x++;
+      greenY += randomStep();
+      redY -= randomStep();
+      greenY = clamp(greenY, -8, 8);
+      redY = clamp(redY, -8, 8);
+
+      greenData.push(greenY);
+      redData.push(redY);
+      chart.data.labels.push(x);
+
+      if (greenData.length > maxPoints) {
+        greenData.shift();
+        redData.shift();
+        chart.data.labels.shift();
+      }
+
+      chart.update();
+    }, 100);
+  </script>
+<!-- How It Works Section -->
+<div id="how-it-works">
+  <h2>How It Works</h2>
+  <p>
+    Every 5 minutes, the <strong>$PBP</strong> smart contract checks the token price.<br><br>
+    If the price has increased since the last check, the contract uses the full treasury (collected from the 8/8 tax) to buy back <strong>$PBP</strong> from the market.<br><br>
+    If the price has decreased or stayed the same, no buyback happens. The treasury holds its funds and waits.<br><br>
+    This creates constant upward pressure. The longer the chart stays flat or red, the more firepower builds up.<br><br>
+    Price goes up? <strong>We buy.</strong><br>
+    Price goes down? <strong>Nothing.</strong>
+  </p>
+</div>
+
+</body>
+</html>
